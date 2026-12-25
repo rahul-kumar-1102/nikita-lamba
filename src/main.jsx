@@ -49,11 +49,11 @@ const sectionLabels = [
   'RSVP & Blessings'
 ];
 
-const MUSIC_VIDEO_ID = 'IEiHE2XJBOY';
+const MUSIC_VIDEO_ID = '';
 const MUSIC_START_SECONDS = 25;
 // Optional: place a compressed MP3/M4A in /public (e.g. '/wedding-music.mp3')
 // and set this path for 100%-reliable instant mobile playback with zero YouTube overhead.
-const LOCAL_MUSIC_URL = '';
+const LOCAL_MUSIC_URL = '/Kesariya Balam.mp3';
 
 const easeCurve = [0.22, 1, 0.36, 1];
 const INITIAL_AUTO_SCROLL_MS = 5000;
@@ -173,16 +173,16 @@ const ScrollSection = memo(function ScrollSection({
 }) {
   const animationProps = isHero
     ? {
-        initial: { opacity: 0, y: 18 },
-        animate: { opacity: 1, y: 0 },
-        transition: { duration: 0.72, ease: easeCurve }
-      }
+      initial: { opacity: 0, y: 18 },
+      animate: { opacity: 1, y: 0 },
+      transition: { duration: 0.72, ease: easeCurve }
+    }
     : {
-        variants: revealContainer,
-        initial: 'hidden',
-        whileInView: 'visible',
-        viewport: { once: true, amount: 0.14 }
-      };
+      variants: revealContainer,
+      initial: 'hidden',
+      whileInView: 'visible',
+      viewport: { once: true, amount: 0.14 }
+    };
 
   return (
     <motion.div

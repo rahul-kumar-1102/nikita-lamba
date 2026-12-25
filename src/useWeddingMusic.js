@@ -61,7 +61,7 @@ function loadYouTubeIframeApi() {
  * status: 'off' | 'loading' | 'playing' | 'blocked' | 'error'
  */
 export function useWeddingMusic({
-  videoId,
+  videoId = '',
   startSeconds = 0,
   localAudioSrc = ''
 }) {
@@ -283,7 +283,7 @@ export function useWeddingMusic({
               errorCodeRef.current = event.data;
               console.warn(
                 `[wedding-music] YouTube player error ${event.data} for video ${videoId}. ` +
-                  '(Codes 101/150/153 mean embedding is restricted on this domain.)'
+                '(Codes 101/150/153 mean embedding is restricted on this domain.)'
               );
               setStatus('error');
             }
