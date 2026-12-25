@@ -633,9 +633,9 @@ function App() {
                 <div className="cover-seal">
                   <GaneshMandana />
                 </div>
-                <p className="eyebrow">॥ शुभ विवाह ॥ · राजस्थानी लोक रंग</p>
+                <p className="eyebrow">॥ शुभ विवाह ॥ </p>
                 <p className="cover-kicker">
-                  पधारो म्हारे देश · With the blessings of Lord Ganesha
+                  With the blessings of Lord Ganesha
                 </p>
                 <h1>
                   <span>Nikita</span>
@@ -648,9 +648,9 @@ function App() {
                   <span>❧</span>
                 </div>
                 <p className="cover-date">TUESDAY · 02 FEBRUARY 2027</p>
-                <p className="cover-place">
+                {/* <p className="cover-place">
                   A ROYAL CELEBRATION WITH VILLAGE SOUL · JAIPUR
-                </p>
+                </p> */}
                 {/*<button
                   type="button"
                   className="open-invite"
@@ -790,7 +790,7 @@ function App() {
                 <DiyaMark />
               </motion.div>
               <motion.p className="eyebrow" variants={revealItem}>
-                पधारो म्हारे देश · With heartfelt joy
+                With heartfelt joy
               </motion.p>
               <motion.h2 variants={revealItem}>
                 We look forward to your gracious presence and blessings as we
