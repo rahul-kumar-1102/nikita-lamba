@@ -756,7 +756,7 @@ function App() {
               eyebrow="The auspicious wedding day"
               title="Varmala"
               date="Tuesday, 2 February 2027"
-              time="10:15 PM"
+              time="08:15 PM"
               venue="Siyaram Marriage Garden, Jaipur"
               href={events.wedding}
               emblemType="varmala"
@@ -802,12 +802,12 @@ function App() {
               </motion.p>
               <motion.h3 variants={revealItem}>The Lamba Family</motion.h3>
               <motion.div className="contact-row" variants={revealItem}>
-                <a href="tel:9413646144">
-                  <Phone size={16} /> 9413646144
-                </a>
-                <span className="contact-separator">|</span>
                 <a href="tel:9001030565">
                   <Phone size={16} /> 9001030565
+                </a>
+                <span className="contact-separator">|</span>
+                <a href="tel:8949725268">
+                  <Phone size={16} /> 8949725268
                 </a>
               </motion.div>
               <motion.div className="final-names" variants={revealItem}>
