@@ -651,14 +651,14 @@ function App() {
                 <p className="cover-place">
                   A ROYAL CELEBRATION WITH VILLAGE SOUL · JAIPUR
                 </p>
-                <button
+                {/*<button
                   type="button"
                   className="open-invite"
                   onClick={goBlessings}
                 >
                   <span>Open Invitation</span>
                   <span className="arrow">↓</span>
-                </button>
+                </button>   */}
                 <p className="tap-note">
                   A celebration of love, traditions &amp; togetherness
                 </p>

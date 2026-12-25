@@ -136,11 +136,37 @@ export function useWeddingMusic({
     };
   }, [useLocalAudio, localAudioSrc, clearBlockedTimer]);
 
+
   const attemptLocalPlay = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio || !wantedRef.current || userPausedRef.current) return false;
+
+    if (!audio || !wantedRef.current || userPausedRef.current) {
+      return false;
+    }
+
     setStatus('loading');
+
+    // Start MP3 from 25 seconds when it hasn't started before
+    if (audio.currentTime < startSeconds) {
+      if (audio.readyState >= 1) {
+        audio.currentTime = startSeconds;
+      } else {
+        audio.addEventListener(
+          'loadedmetadata',
+          () => {
+            if (wantedRef.current && !userPausedRef.current) {
+              audio.currentTime = startSeconds;
+              audio.play().catch(() => setStatus('blocked'));
+            }
+          },
+          { once: true }
+        );
+        return true;
+      }
+    }
+
     const playPromise = audio.play();
+
     if (playPromise && typeof playPromise.then === 'function') {
       playPromise
         .then(() => {
@@ -154,8 +180,9 @@ export function useWeddingMusic({
           }
         });
     }
+
     return true;
-  }, []);
+  }, [startSeconds]);
 
   /* -------------------- YouTube IFrame API path -------------------- */
   const attemptYouTubePlay = useCallback(() => {
