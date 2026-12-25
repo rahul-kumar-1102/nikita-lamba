@@ -27,7 +27,7 @@ import {
   DiyaMark,
   FloatingPetals
 } from './FolkArt.jsx';
-import envelopeCover from './assets/envelope-cover.jpg';
+import EnvelopeOpening from './EnvelopeOpening.jsx';
 import './style.css';
 
 const events = {
@@ -240,81 +240,10 @@ function EventPage({
   );
 }
 
-function EnvelopeGate({ onOpen }) {
-  return (
-    <motion.div
-      className="envelope-gate"
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.07 }}
-      transition={{ duration: 0.85, ease: easeCurve }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Wedding invitation cover"
-    >
-      <div className="envelope-frame" onClick={onOpen}>
-        <img
-          className="envelope-art"
-          src={envelopeCover}
-          alt="Royal crimson velvet wedding invitation envelope with gold filigree and ruby bow"
-          draggable="false"
-        />
-        <span className="brooch-glint glint-one" aria-hidden="true" />
-        <span className="brooch-glint glint-two" aria-hidden="true" />
-        <span className="brooch-glint glint-three" aria-hidden="true" />
-
-        <div className="envelope-cta">
-          <button
-            type="button"
-            className="envelope-tap-orb"
-            onClick={e => {
-              e.stopPropagation();
-              onOpen();
-            }}
-            aria-label="Tap to begin invitation"
-          >
-            <span className="tap-ripple ripple-one" aria-hidden="true" />
-            <span className="tap-ripple ripple-two" aria-hidden="true" />
-            <motion.svg
-              className="tap-hand"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-              animate={{ y: [0, -3.5, 0] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <path
-                d="M11 3.5a1.6 1.6 0 0 1 3.2 0v6.6l.8-.4a1.6 1.6 0 0 1 2.2 1l.2-.1a1.5 1.5 0 0 1 2 1l.5 1.5a6.2 6.2 0 0 1-.8 5.2l-.7 1.1a3 3 0 0 1-2.5 1.4H11a3.2 3.2 0 0 1-2.5-1.2l-3.1-3.8a1.5 1.5 0 0 1 2.1-2.1l1.9 1.6V5a1.6 1.6 0 0 1 1.6-1.5Z"
-                fill="#f6cf78"
-                stroke="#6b2e10"
-                strokeWidth="1.2"
-                strokeLinejoin="round"
-              />
-            </motion.svg>
-          </button>
-
-          <motion.button
-            type="button"
-            className="envelope-begin-btn"
-            onClick={e => {
-              e.stopPropagation();
-              onOpen();
-            }}
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.97 }}
-          >
-            TAP TO BEGIN INVITATION
-          </motion.button>
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
 function App() {
   const [invitationOpened, setInvitationOpened] = useState(false);
   const [activePage, setActivePage] = useState(0);
-  const [musicOn, setMusicOn] = useState(true);
+  const [musicOn, setMusicOn] = useState(false);
   const sectionRefs = useRef([]);
   const playerRef = useRef(null);
   const userPausedRef = useRef(false);
@@ -325,6 +254,7 @@ function App() {
   const scrollAnimationRef = useRef(null);
   const isInitialLoadRef = useRef(true);
   const programmaticScrollUntilRef = useRef(0);
+  const musicRetryTimersRef = useRef([]);
   const totalPages = sectionLabels.length;
   const musicVideoId = 'IEiHE2XJBOY';
   const musicStartSeconds = 25;
@@ -600,24 +530,49 @@ function App() {
     return () => observer.disconnect();
   }, []);
 
-  const handleOpenInvitation = () => {
-    if (invitationOpenedRef.current) return;
+  const clearMusicRetries = useCallback(() => {
+    musicRetryTimersRef.current.forEach(id => clearTimeout(id));
+    musicRetryTimersRef.current = [];
+  }, []);
+
+  useEffect(() => clearMusicRetries, [clearMusicRetries]);
+
+  const handleStartMusic = useCallback(() => {
     userPausedRef.current = false;
     setMusicOn(true);
-    sendPlayerCommand('unMute');
-    sendPlayerCommand('playVideo');
+    clearMusicRetries();
+
+    const nudgePlayer = () => {
+      if (userPausedRef.current) return;
+      sendPlayerCommand('unMute');
+      sendPlayerCommand('playVideo');
+    };
+
+    nudgePlayer();
+    musicRetryTimersRef.current = [
+      setTimeout(nudgePlayer, 450),
+      setTimeout(nudgePlayer, 1100),
+      setTimeout(nudgePlayer, 2100)
+    ];
+  }, [clearMusicRetries]);
+
+  const handleOpenInvitation = useCallback(() => {
+    if (invitationOpenedRef.current) return;
     window.scrollTo({ top: 0, behavior: 'instant' });
     activePageRef.current = 0;
     setActivePage(0);
     isInitialLoadRef.current = true;
     invitationOpenedRef.current = true;
     setInvitationOpened(true);
-  };
+  }, []);
 
   const toggleMusic = () =>
     setMusicOn(value => {
       const next = !value;
       userPausedRef.current = !next;
+      if (!next) {
+        clearMusicRetries();
+      }
       return next;
     });
 
@@ -626,7 +581,11 @@ function App() {
       <main className="app-shell">
         <AnimatePresence>
           {!invitationOpened && (
-            <EnvelopeGate key="envelope-gate" onOpen={handleOpenInvitation} />
+            <EnvelopeOpening
+              key="envelope-gate"
+              onStartMusic={handleStartMusic}
+              onComplete={handleOpenInvitation}
+            />
           )}
         </AnimatePresence>
 

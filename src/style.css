@@ -1190,14 +1190,300 @@ body {
   cursor: pointer;
   overflow: hidden;
   box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72);
+  background: #2e070c;
+  transform-origin: center center;
+}
+
+.envelope-frame.is-opening {
+  cursor: default;
+  overflow: visible;
+  box-shadow: none;
+}
+
+/* Exact 9:16 stage guarantees flap polygons lock pixel-for-pixel to envelope-cover.jpg */
+.envelope-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max(100%, calc(100svh * 9 / 16));
+  aspect-ratio: 9 / 16;
+  overflow: visible;
 }
 
 .envelope-art {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center;
+  object-fit: fill;
   display: block;
+}
+
+/* Subtle crimson velvet cover fades over lower ribbon tips once the bow unties */
+.ribbon-tail-mask {
+  position: absolute;
+  left: 28%;
+  right: 28%;
+  top: 67.8%;
+  height: 7.5%;
+  background: radial-gradient(
+    ellipse at 50% 25%,
+    rgba(62, 9, 14, 0.96) 0%,
+    rgba(50, 7, 11, 0.9) 55%,
+    rgba(42, 6, 10, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Exact envelope square bounds measured on 756x1344 envelope-cover.jpg */
+.envelope-box {
+  position: absolute;
+  left: 13.8%;
+  top: 27.3%;
+  width: 72.4%;
+  height: 40.9%;
+  perspective: 1150px;
+  transform-style: preserve-3d;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.envelope-interior {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 48%, #7b1420 0%, #440810 56%, #240307 100%);
+  box-shadow:
+    inset 0 0 42px rgba(0, 0, 0, 0.72),
+    inset 0 0 18px rgba(235, 188, 96, 0.25);
+  border: 1px solid rgba(230, 184, 88, 0.35);
+}
+
+.envelope-damask-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.envelope-core-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 130%;
+  height: 130%;
+  margin-left: -65%;
+  margin-top: -65%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 250, 224, 1) 0%,
+    rgba(255, 214, 102, 0.92) 18%,
+    rgba(235, 152, 42, 0.52) 44%,
+    rgba(190, 92, 18, 0) 74%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* Individual 3D folding envelope flaps */
+.envelope-flap {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.flap-top {
+  transform-origin: 50% 0%;
+  z-index: 4;
+}
+
+.flap-bottom {
+  transform-origin: 50% 100%;
+  z-index: 3;
+}
+
+.flap-left {
+  transform-origin: 0% 50%;
+  z-index: 2;
+}
+
+.flap-right {
+  transform-origin: 100% 50%;
+  z-index: 2;
+}
+
+.flap-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flap-front {
+  transform: translateZ(0.6px);
+}
+
+.flap-back {
+  background:
+    radial-gradient(circle at 50% 40%, #6b111c 0%, #3d070e 65%, #220307 100%);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.55);
+}
+
+.flap-top .flap-back,
+.flap-bottom .flap-back {
+  transform: rotateY(180deg) translateZ(0.6px);
+}
+
+.flap-left .flap-back,
+.flap-right .flap-back {
+  transform: rotateX(180deg) translateZ(0.6px);
+}
+
+/* Triangular clip polygons converging at exact ruby brooch center (50%, 50% of box) */
+.flap-clip-top {
+  clip-path: polygon(0% 0%, 100% 0%, 50% 50%);
+}
+
+.flap-clip-bottom {
+  clip-path: polygon(0% 100%, 50% 50%, 100% 100%);
+}
+
+.flap-clip-left {
+  clip-path: polygon(0% 0%, 50% 50%, 0% 100%);
+}
+
+.flap-clip-right {
+  clip-path: polygon(100% 0%, 100% 100%, 50% 50%);
+}
+
+/* Inverse mapping so the cropped image aligns seamlessly with the stage photo */
+.flap-source-img {
+  position: absolute;
+  width: 138.1215%;
+  height: 244.4988%;
+  left: -19.0608%;
+  top: -66.7482%;
+  max-width: none;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Untying velvet ribbon halves peeling downward/outward */
+.untying-ribbon-layer {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 66%;
+  height: 30%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.ribbon-half {
+  position: absolute;
+  top: 0;
+  width: 52%;
+  height: 100%;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+}
+
+.ribbon-half-left {
+  left: -4%;
+  transform-origin: 90% 10%;
+}
+
+.ribbon-half-right {
+  right: -4%;
+  transform-origin: 10% 10%;
+}
+
+/* Volumetric golden light rays erupting from inside the envelope */
+.envelope-god-rays {
+  position: absolute;
+  left: 50%;
+  top: 47.75%;
+  width: 240%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background:
+    repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 240, 178, 0.85) 0deg 6deg,
+      rgba(255, 198, 72, 0.08) 6deg 15deg,
+      rgba(255, 224, 130, 0.55) 15deg 19deg,
+      rgba(255, 175, 42, 0) 19deg 28deg
+    );
+  -webkit-mask-image: radial-gradient(
+    circle,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.85) 26%,
+    rgba(0, 0, 0, 0.35) 48%,
+    rgba(0, 0, 0, 0) 70%
+  );
+  mask-image: radial-gradient(
+    circle,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.85) 26%,
+    rgba(0, 0, 0, 0.35) 48%,
+    rgba(0, 0, 0, 0) 70%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Central white-gold flash bloom on unlock & transition */
+.envelope-flash-bloom {
+  position: absolute;
+  left: 50%;
+  top: 47.75%;
+  width: 140%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 252, 234, 0.98) 0%,
+    rgba(255, 224, 128, 0.82) 22%,
+    rgba(244, 168, 52, 0.32) 48%,
+    rgba(244, 168, 52, 0) 72%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 7;
+}
+
+/* Full-screen HTML5 Canvas for 3D tumbling crimson rose petals & sparkles */
+.petal-burst-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 8;
+}
+
+/* Warm golden crossfade veil into the main invitation */
+.envelope-reveal-veil {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(255, 236, 178, 0.9) 0%,
+    rgba(196, 118, 42, 0.45) 45%,
+    rgba(72, 18, 16, 0.35) 100%
+  );
+  pointer-events: none;
+  z-index: 9;
 }
 
 /* Subtle shimmering glints across the jeweled brooch & seams */
@@ -1350,7 +1636,7 @@ body {
   }
 
   .envelope-cta {
-    top: 58%;
+    top: 59%;
     gap: 16px;
   }
 
@@ -1362,5 +1648,14 @@ body {
   .envelope-begin-btn {
     padding: 12px 22px;
     letter-spacing: 2.1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .envelope-god-rays,
+  .envelope-flash-bloom,
+  .petal-burst-canvas,
+  .untying-ribbon-layer {
+    display: none;
   }
 }
