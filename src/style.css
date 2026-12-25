@@ -3,7 +3,7 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  background: #31140d;
 }
 
 :root {
@@ -27,10 +27,28 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background: #31140d;
+  overflow-x: clip;
+}
+
+/* Fixed GPU-promoted backdrop replaces slow background-attachment: fixed */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     radial-gradient(ellipse at 50% 4%, #9e5028 0%, #6d2d1b 42%, #31140d 100%);
-  background-attachment: fixed;
-  overflow-x: clip;
+  transform: translateZ(0);
+}
+
+/* Pause background ambient animations while the envelope cover is closed */
+.app-shell.is-locked .halo-ring,
+.app-shell.is-locked .flame-flicker,
+.app-shell.is-locked .cue-bounce,
+.app-shell.is-locked .petal {
+  animation-play-state: paused;
 }
 
 .app-shell {
@@ -70,8 +88,55 @@ body {
   position: absolute;
   top: 0;
   border-radius: 65% 25% 65% 25%;
-  filter: blur(0.2px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: petalDrift linear infinite;
+}
+
+.petal-alt {
+  animation-name: petalDriftAlt;
+}
+
+@keyframes petalDrift {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.42;
+  }
+  35% {
+    transform: translate3d(22px, 32vh, 0) rotate(90deg);
+  }
+  70% {
+    transform: translate3d(-12px, 72vh, 0) rotate(185deg);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(0, 108vh, 0) rotate(260deg);
+    opacity: 0;
+  }
+}
+
+@keyframes petalDriftAlt {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.42;
+  }
+  35% {
+    transform: translate3d(-22px, 32vh, 0) rotate(-85deg);
+  }
+  70% {
+    transform: translate3d(12px, 72vh, 0) rotate(-175deg);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(0, 108vh, 0) rotate(-240deg);
+    opacity: 0;
+  }
 }
 
 /* Rotating Mandana chakra watermarks in terracotta backdrop */
@@ -80,6 +145,8 @@ body {
   pointer-events: none;
   z-index: 0;
   color: rgba(246, 202, 116, 0.16);
+  will-change: transform;
+  contain: layout paint;
 }
 
 .ambient-one {
@@ -115,12 +182,11 @@ body {
   padding: 14px 18px 0;
   background: linear-gradient(
     to bottom,
-    rgba(54, 20, 13, 0.94) 0%,
-    rgba(54, 20, 13, 0.78) 70%,
+    rgba(54, 20, 13, 0.96) 0%,
+    rgba(54, 20, 13, 0.88) 72%,
     rgba(54, 20, 13, 0) 100%
   );
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  transform: translateZ(0);
 }
 
 .topbar {
@@ -178,6 +244,35 @@ body {
   border-color: rgba(246, 208, 128, 0.8);
 }
 
+.music-button.is-playing {
+  border-color: rgba(246, 208, 128, 0.78);
+  background: rgba(112, 34, 22, 0.78);
+}
+
+.music-button.is-blocked {
+  border-color: #f6cf78;
+  background: rgba(132, 46, 24, 0.86);
+  animation: musicPulse 2s ease-in-out infinite;
+}
+
+.music-button.is-error {
+  border-color: rgba(235, 132, 112, 0.55);
+  opacity: 0.88;
+}
+
+@keyframes musicPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(246, 207, 120, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(246, 207, 120, 0);
+  }
+}
+
+.icon-spin {
+  animation: slowSpin 1.2s linear infinite;
+}
+
 .progress {
   width: min(100%, 760px);
   height: 2.5px;
@@ -193,6 +288,7 @@ body {
   display: block;
   background: linear-gradient(90deg, #526b34, #d89328, #f7c75c, #b7452a);
   transform-origin: 0% 50%;
+  will-change: transform;
 }
 
 /* Vertical quick-jump dot indicator on the right edge (tablet & desktop) */
@@ -209,9 +305,8 @@ body {
   padding: 11px 6px;
   border-radius: 999px;
   border: 1px solid rgba(240, 192, 90, 0.22);
-  background: rgba(48, 18, 12, 0.42);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  background: rgba(48, 18, 12, 0.72);
+  transform: translateY(-50%) translateZ(0);
 }
 
 .vertical-dots button {
@@ -255,7 +350,6 @@ body {
   flex-direction: column;
   align-items: center;
   scroll-margin-top: 94px;
-  will-change: transform, opacity;
 }
 
 /* Authentic mango-leaf & marigold Toran hanging across top of each card */
@@ -265,7 +359,6 @@ body {
   z-index: 4;
   margin-bottom: -24px;
   pointer-events: none;
-  filter: drop-shadow(0 4px 5px rgba(52, 18, 10, 0.35));
 }
 
 .toran-garland svg {
@@ -341,8 +434,9 @@ body {
   border-radius: 4px;
   color: var(--ink);
   box-shadow:
-    inset 0 0 42px rgba(143, 66, 32, 0.14),
-    0 24px 72px rgba(18, 6, 3, 0.48);
+    inset 0 0 36px rgba(143, 66, 32, 0.12),
+    0 18px 42px rgba(18, 6, 3, 0.42);
+  contain: layout style;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -670,6 +764,20 @@ body {
   margin-top: 8px;
 }
 
+/* Lightweight CSS bounce replaces 6 JS Framer Motion infinite loops */
+.cue-bounce {
+  animation: cueBounce 2.1s ease-in-out infinite;
+}
+
+@keyframes cueBounce {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
 /* Blessings / Families page */
 .invite-page {
   padding-top: 64px;
@@ -737,13 +845,34 @@ body {
   width: 96px;
   height: 96px;
   margin: 0 auto 10px;
-  filter: drop-shadow(0 6px 10px rgba(102, 42, 20, 0.22));
 }
 
 .event-emblem svg {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.flame-flicker {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: flameFlicker 2.1s ease-in-out infinite;
+}
+
+.flame-diya {
+  animation-duration: 1.9s;
+}
+
+@keyframes flameFlicker {
+  0%, 100% {
+    transform: scale(1, 1) translateY(0);
+  }
+  33% {
+    transform: scale(0.96, 1.09) translateY(-1px);
+  }
+  66% {
+    transform: scale(1.04, 0.95) translateY(0.5px);
+  }
 }
 
 .event-page h2 {
@@ -865,7 +994,6 @@ body {
   width: 90px;
   height: 78px;
   margin: 0 auto 8px;
-  filter: drop-shadow(0 5px 10px rgba(155, 80, 26, 0.2));
 }
 
 .diya-mark svg {
@@ -976,16 +1104,25 @@ body {
   opacity: 0.88;
 }
 
-/* YouTube music player kept unobtrusive while the music toggle is active. */
-.music-player {
+/* YouTube IFrame API player host kept at >=200px to avoid mobile browser throttling */
+.music-player-host {
   position: fixed;
-  width: 1px;
-  height: 1px;
+  width: 200px;
+  height: 113px;
   opacity: 0.01;
   pointer-events: none;
-  left: 0;
+  right: 0;
   bottom: 0;
+  z-index: 0;
+  overflow: hidden;
   border: 0;
+}
+
+.music-player-host iframe {
+  width: 200px;
+  height: 113px;
+  border: 0;
+  display: block;
 }
 
 @media (max-width: 900px) {
@@ -1164,7 +1301,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .halo-ring,
   .tap-ripple,
-  .brooch-glint {
+  .brooch-glint,
+  .flame-flicker,
+  .cue-bounce,
+  .petal,
+  .music-button.is-blocked,
+  .tap-hand,
+  .icon-spin {
     animation: none;
   }
 }
@@ -1209,6 +1352,11 @@ body {
   width: max(100%, calc(100svh * 9 / 16));
   aspect-ratio: 9 / 16;
   overflow: visible;
+  isolation: isolate;
+}
+
+.envelope-picture-layer {
+  display: contents;
 }
 
 .envelope-art {
@@ -1270,6 +1418,7 @@ body {
   display: block;
 }
 
+/* Subtle golden glow emerging from inside the envelope */
 .envelope-core-glow {
   position: absolute;
   left: 50%;
@@ -1281,13 +1430,13 @@ body {
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(255, 250, 224, 1) 0%,
-    rgba(255, 214, 102, 0.92) 18%,
-    rgba(235, 152, 42, 0.52) 44%,
+    rgba(255, 250, 224, 0.96) 0%,
+    rgba(255, 214, 102, 0.8) 18%,
+    rgba(235, 152, 42, 0.42) 44%,
     rgba(190, 92, 18, 0) 74%
   );
-  mix-blend-mode: screen;
   pointer-events: none;
+  will-change: transform, opacity;
 }
 
 /* Individual 3D folding envelope flaps */
@@ -1393,7 +1542,7 @@ body {
   top: 0;
   width: 52%;
   height: 100%;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+  will-change: transform, opacity;
 }
 
 .ribbon-half-left {
@@ -1411,33 +1560,33 @@ body {
   position: absolute;
   left: 50%;
   top: 47.75%;
-  width: 240%;
+  width: 190%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   background:
     repeating-conic-gradient(
       from 0deg,
-      rgba(255, 240, 178, 0.85) 0deg 6deg,
-      rgba(255, 198, 72, 0.08) 6deg 15deg,
-      rgba(255, 224, 130, 0.55) 15deg 19deg,
+      rgba(255, 240, 178, 0.52) 0deg 6deg,
+      rgba(255, 198, 72, 0.05) 6deg 15deg,
+      rgba(255, 224, 130, 0.34) 15deg 19deg,
       rgba(255, 175, 42, 0) 19deg 28deg
     );
   -webkit-mask-image: radial-gradient(
     circle,
     rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 0.85) 26%,
-    rgba(0, 0, 0, 0.35) 48%,
+    rgba(0, 0, 0, 0.78) 26%,
+    rgba(0, 0, 0, 0.3) 48%,
     rgba(0, 0, 0, 0) 70%
   );
   mask-image: radial-gradient(
     circle,
     rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 0.85) 26%,
-    rgba(0, 0, 0, 0.35) 48%,
+    rgba(0, 0, 0, 0.78) 26%,
+    rgba(0, 0, 0, 0.3) 48%,
     rgba(0, 0, 0, 0) 70%
   );
-  mix-blend-mode: screen;
   pointer-events: none;
+  will-change: transform, opacity;
   z-index: 5;
 }
 
@@ -1446,19 +1595,19 @@ body {
   position: absolute;
   left: 50%;
   top: 47.75%;
-  width: 140%;
+  width: 130%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(255, 252, 234, 0.98) 0%,
-    rgba(255, 224, 128, 0.82) 22%,
-    rgba(244, 168, 52, 0.32) 48%,
+    rgba(255, 252, 234, 0.92) 0%,
+    rgba(255, 224, 128, 0.68) 22%,
+    rgba(244, 168, 52, 0.24) 48%,
     rgba(244, 168, 52, 0) 72%
   );
-  mix-blend-mode: screen;
   pointer-events: none;
+  will-change: transform, opacity;
   z-index: 7;
 }
 
@@ -1577,7 +1726,16 @@ body {
   height: 28px;
   position: relative;
   z-index: 2;
-  filter: drop-shadow(0 2px 3px rgba(60, 22, 6, 0.45));
+  animation: tapHandBob 1.5s ease-in-out infinite;
+}
+
+@keyframes tapHandBob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3.5px, 0);
+  }
 }
 
 .tap-ripple {

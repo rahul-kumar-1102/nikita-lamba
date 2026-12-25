@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   motion,
@@ -15,7 +15,9 @@ import {
   Phone,
   ChevronDown,
   Heart,
-  CalendarDays
+  CalendarDays,
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
 import {
   ToranGarland,
@@ -28,6 +30,7 @@ import {
   FloatingPetals
 } from './FolkArt.jsx';
 import EnvelopeOpening from './EnvelopeOpening.jsx';
+import { useWeddingMusic } from './useWeddingMusic.js';
 import './style.css';
 
 const events = {
@@ -46,39 +49,45 @@ const sectionLabels = [
   'RSVP & Blessings'
 ];
 
+const MUSIC_VIDEO_ID = 'IEiHE2XJBOY';
+const MUSIC_START_SECONDS = 25;
+// Optional: place a compressed MP3/M4A in /public (e.g. '/wedding-music.mp3')
+// and set this path for 100%-reliable instant mobile playback with zero YouTube overhead.
+const LOCAL_MUSIC_URL = '';
+
 const easeCurve = [0.22, 1, 0.36, 1];
 const INITIAL_AUTO_SCROLL_MS = 5000;
 const PAGE_HOLD_MS = 5000;
-const AUTO_SCROLL_DURATION_MS = 2600;
-const MANUAL_SCROLL_DURATION_MS = 1000;
+const AUTO_SCROLL_DURATION_MS = 2400;
+const MANUAL_SCROLL_DURATION_MS = 900;
+const ACTIVITY_THROTTLE_MS = 180;
 
 const easeInOutSine = t => -(Math.cos(Math.PI * t) - 1) / 2;
 
 const revealContainer = {
-  hidden: { opacity: 0, y: 42, scale: 0.985 },
+  hidden: { opacity: 0, y: 28 },
   visible: {
     opacity: 1,
     y: 0,
-    scale: 1,
     transition: {
-      duration: 0.72,
+      duration: 0.62,
       ease: easeCurve,
-      staggerChildren: 0.08,
-      delayChildren: 0.06
+      staggerChildren: 0.06,
+      delayChildren: 0.04
     }
   }
 };
 
 const revealItem = {
-  hidden: { opacity: 0, y: 18 },
+  hidden: { opacity: 0, y: 14 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.55, ease: easeCurve }
+    transition: { duration: 0.48, ease: easeCurve }
   }
 };
 
-function CardFrame() {
+const CardFrame = memo(function CardFrame() {
   return (
     <>
       <MandanaCorner position="tl" />
@@ -87,9 +96,9 @@ function CardFrame() {
       <MandanaCorner position="br" />
     </>
   );
-}
+});
 
-function Floral({ className = '' }) {
+const Floral = memo(function Floral({ className = '' }) {
   return (
     <div className={`floral ${className}`} aria-hidden="true">
       <span>✿</span>
@@ -99,9 +108,9 @@ function Floral({ className = '' }) {
       <span>✿</span>
     </div>
   );
-}
+});
 
-function Ornament({ children }) {
+const Ornament = memo(function Ornament({ children }) {
   return (
     <motion.div className="ornament" variants={revealItem}>
       <span>❧</span>
@@ -109,48 +118,42 @@ function Ornament({ children }) {
       <span>❧</span>
     </motion.div>
   );
-}
+});
 
-function MapLink({ href, children = 'View venue on map' }) {
+const MapLink = memo(function MapLink({ href, children = 'View venue on map' }) {
   return (
     <a className="map-link" href={href} target="_blank" rel="noreferrer">
       <MapPin size={15} />
       {children}
     </a>
   );
-}
+});
 
-function ScrollCue({ label = 'Scroll down', targetLabel, onClick }) {
+const ScrollCue = memo(function ScrollCue({ label = 'Scroll down', targetLabel, onClick }) {
   return (
     <motion.div className="scroll-cue-wrap" variants={revealItem}>
-      <motion.button
+      <button
         type="button"
-        className="scroll-cue"
+        className="scroll-cue cue-bounce"
         onClick={onClick}
         aria-label={`Scroll down to ${targetLabel || label}`}
-        animate={{ y: [0, 6, 0] }}
-        transition={{
-          duration: 2.1,
-          repeat: Infinity,
-          ease: 'easeInOut'
-        }}
       >
         <span>{label}</span>
         <ChevronDown size={18} />
-      </motion.button>
+      </button>
     </motion.div>
   );
-}
+});
 
-function SectionDivider() {
+const SectionDivider = memo(function SectionDivider() {
   return (
     <motion.div
       className="scroll-divider"
       aria-hidden="true"
-      initial={{ opacity: 0, scaleY: 0.6 }}
+      initial={{ opacity: 0, scaleY: 0.65 }}
       whileInView={{ opacity: 1, scaleY: 1 }}
       viewport={{ once: true, amount: 0.4 }}
-      transition={{ duration: 0.6, ease: easeCurve }}
+      transition={{ duration: 0.5, ease: easeCurve }}
     >
       <span className="divider-line" />
       <span className="divider-gem">
@@ -159,21 +162,27 @@ function SectionDivider() {
       <span className="divider-line" />
     </motion.div>
   );
-}
+});
 
-function ScrollSection({ id, index, registerRef, isHero = false, children }) {
+const ScrollSection = memo(function ScrollSection({
+  id,
+  index,
+  registerRef,
+  isHero = false,
+  children
+}) {
   const animationProps = isHero
     ? {
-      initial: { opacity: 0, y: 24, scale: 0.99 },
-      animate: { opacity: 1, y: 0, scale: 1 },
-      transition: { duration: 0.85, ease: easeCurve }
-    }
+        initial: { opacity: 0, y: 18 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.72, ease: easeCurve }
+      }
     : {
-      variants: revealContainer,
-      initial: 'hidden',
-      whileInView: 'visible',
-      viewport: { once: true, amount: 0.16 }
-    };
+        variants: revealContainer,
+        initial: 'hidden',
+        whileInView: 'visible',
+        viewport: { once: true, amount: 0.14 }
+      };
 
   return (
     <motion.div
@@ -187,9 +196,9 @@ function ScrollSection({ id, index, registerRef, isHero = false, children }) {
       {children}
     </motion.div>
   );
-}
+});
 
-function EventPage({
+const EventPage = memo(function EventPage({
   eyebrow,
   title,
   date,
@@ -238,80 +247,81 @@ function EventPage({
       <Floral className="bottom-floral" />
     </section>
   );
+});
+
+function MusicButton({ status, onToggle }) {
+  let label = 'Music off';
+  let Icon = VolumeX;
+  let extraClass = '';
+
+  if (status === 'playing') {
+    label = 'Music on';
+    Icon = Music2;
+    extraClass = 'is-playing';
+  } else if (status === 'loading') {
+    label = 'Starting…';
+    Icon = Loader2;
+    extraClass = 'is-loading';
+  } else if (status === 'blocked') {
+    label = 'Tap for music';
+    Icon = VolumeX;
+    extraClass = 'is-blocked';
+  } else if (status === 'error') {
+    label = 'Music unavailable';
+    Icon = AlertCircle;
+    extraClass = 'is-error';
+  }
+
+  return (
+    <button
+      type="button"
+      className={`music-button ${extraClass}`}
+      onClick={onToggle}
+      aria-label={label}
+      title={
+        status === 'error'
+          ? 'YouTube playback unavailable on this device/domain. Tap to retry.'
+          : label
+      }
+    >
+      <Icon size={17} className={status === 'loading' ? 'icon-spin' : undefined} />
+      <span>{label}</span>
+    </button>
+  );
 }
 
 function App() {
   const [invitationOpened, setInvitationOpened] = useState(false);
   const [activePage, setActivePage] = useState(0);
-  const [musicOn, setMusicOn] = useState(false);
   const sectionRefs = useRef([]);
-  const playerRef = useRef(null);
-  const userPausedRef = useRef(false);
-  const playerLoadedRef = useRef(false);
   const activePageRef = useRef(0);
   const invitationOpenedRef = useRef(false);
   const autoScrollTimerRef = useRef(null);
   const scrollAnimationRef = useRef(null);
   const isInitialLoadRef = useRef(true);
   const programmaticScrollUntilRef = useRef(0);
-  const musicRetryTimersRef = useRef([]);
+  const lastActivityScheduleRef = useRef(0);
   const totalPages = sectionLabels.length;
-  const musicVideoId = 'IEiHE2XJBOY';
-  const musicStartSeconds = 25;
 
-  const sendPlayerCommand = (func, args = []) => {
-    const frameWindow = playerRef.current?.contentWindow;
-    if (!frameWindow) return false;
-    frameWindow.postMessage(
-      JSON.stringify({ event: 'command', func, args }),
-      'https://www.youtube-nocookie.com'
-    );
-    return true;
-  };
-
-  useEffect(() => {
-    if (!musicOn) {
-      playerLoadedRef.current = false;
-      return;
-    }
-
-    const cleanup = () => {
-      window.removeEventListener('pointerdown', resumeOnFirstInteraction, true);
-      window.removeEventListener('touchstart', resumeOnFirstInteraction, true);
-      window.removeEventListener('click', resumeOnFirstInteraction, true);
-      window.removeEventListener('keydown', resumeOnFirstInteraction, true);
-    };
-
-    const resumeOnFirstInteraction = event => {
-      if (userPausedRef.current) return;
-      if (event.target?.closest?.('.music-button')) return;
-      const sent = sendPlayerCommand('unMute') && sendPlayerCommand('playVideo');
-      if (sent && playerLoadedRef.current) {
-        cleanup();
-      }
-    };
-
-    window.addEventListener('pointerdown', resumeOnFirstInteraction, true);
-    window.addEventListener('touchstart', resumeOnFirstInteraction, true);
-    window.addEventListener('click', resumeOnFirstInteraction, true);
-    window.addEventListener('keydown', resumeOnFirstInteraction, true);
-
-    return cleanup;
-  }, [musicOn]);
+  const music = useWeddingMusic({
+    videoId: MUSIC_VIDEO_ID,
+    startSeconds: MUSIC_START_SECONDS,
+    localAudioSrc: LOCAL_MUSIC_URL
+  });
 
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 110,
-    damping: 24,
+    stiffness: 120,
+    damping: 26,
     restDelta: 0.001
   });
-  const ambientOneY = useTransform(scrollYProgress, [0, 1], [0, 130]);
-  const ambientTwoY = useTransform(scrollYProgress, [0, 1], [0, -130]);
-  const ambientRotate = useTransform(scrollYProgress, [0, 1], [0, 32]);
+  const ambientOneY = useTransform(scrollYProgress, [0, 1], [0, 110]);
+  const ambientTwoY = useTransform(scrollYProgress, [0, 1], [0, -110]);
+  const ambientRotate = useTransform(scrollYProgress, [0, 1], [0, 28]);
 
-  const registerRef = (index, el) => {
+  const registerRef = useCallback((index, el) => {
     sectionRefs.current[index] = el;
-  };
+  }, []);
 
   const cancelScrollAnimation = useCallback(() => {
     if (scrollAnimationRef.current) {
@@ -364,7 +374,7 @@ function App() {
         return;
       }
 
-      programmaticScrollUntilRef.current = Date.now() + duration + 350;
+      programmaticScrollUntilRef.current = Date.now() + duration + 250;
       let startTime = null;
 
       const step = timestamp => {
@@ -373,10 +383,7 @@ function App() {
         const progress = Math.min(1, elapsed / duration);
         const eased = easeInOutSine(progress);
 
-        window.scrollTo({
-          top: startY + distance * eased,
-          behavior: 'instant'
-        });
+        window.scrollTo(0, startY + distance * eased);
 
         if (progress < 1) {
           scrollAnimationRef.current = requestAnimationFrame(step);
@@ -431,27 +438,23 @@ function App() {
   }, [invitationOpened, clearAutoScroll, scheduleAutoScroll]);
 
   useEffect(() => {
-    activePageRef.current = activePage;
-    if (!invitationOpenedRef.current) return;
-    if (scrollAnimationRef.current) return;
-    const delay =
-      isInitialLoadRef.current && activePage === 0
-        ? INITIAL_AUTO_SCROLL_MS
-        : PAGE_HOLD_MS;
-    scheduleAutoScroll(delay);
-  }, [activePage, scheduleAutoScroll]);
-
-  useEffect(() => {
     const handleActivity = event => {
       if (!invitationOpenedRef.current) return;
-      if (
-        event.type === 'scroll' &&
-        Date.now() < programmaticScrollUntilRef.current
-      ) {
+      const now = Date.now();
+      if (event.type === 'scroll' && now < programmaticScrollUntilRef.current) {
         return;
       }
-      cancelScrollAnimation();
+
+      if (scrollAnimationRef.current) {
+        cancelScrollAnimation();
+      }
       isInitialLoadRef.current = false;
+
+      // Throttle timer churn during continuous scroll/touchmove gestures
+      if (now - lastActivityScheduleRef.current < ACTIVITY_THROTTLE_MS) {
+        return;
+      }
+      lastActivityScheduleRef.current = now;
       scheduleAutoScroll(PAGE_HOLD_MS);
     };
 
@@ -468,16 +471,15 @@ function App() {
       }
     };
 
-    const events = [
+    const activityEvents = [
       'wheel',
       'touchstart',
       'touchmove',
       'pointerdown',
-      'click',
       'keydown',
       'scroll'
     ];
-    events.forEach(type =>
+    activityEvents.forEach(type =>
       window.addEventListener(type, handleActivity, {
         passive: true,
         capture: true
@@ -488,7 +490,7 @@ function App() {
     return () => {
       cancelScrollAnimation();
       clearAutoScroll();
-      events.forEach(type =>
+      activityEvents.forEach(type =>
         window.removeEventListener(type, handleActivity, { capture: true })
       );
       document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -507,7 +509,7 @@ function App() {
           ratios.set(idx, entry.isIntersecting ? entry.intersectionRatio : 0);
         });
 
-        let bestIdx = 0;
+        let bestIdx = activePageRef.current;
         let bestRatio = -1;
         ratios.forEach((ratio, idx) => {
           if (ratio > bestRatio) {
@@ -516,13 +518,14 @@ function App() {
           }
         });
 
-        if (bestRatio > 0) {
+        if (bestRatio > 0 && bestIdx !== activePageRef.current) {
+          activePageRef.current = bestIdx;
           setActivePage(bestIdx);
         }
       },
       {
-        rootMargin: '-18% 0px -18% 0px',
-        threshold: [0, 0.15, 0.3, 0.5, 0.75, 1]
+        rootMargin: '-20% 0px -20% 0px',
+        threshold: [0, 0.25, 0.5, 0.75]
       }
     );
 
@@ -530,35 +533,9 @@ function App() {
     return () => observer.disconnect();
   }, []);
 
-  const clearMusicRetries = useCallback(() => {
-    musicRetryTimersRef.current.forEach(id => clearTimeout(id));
-    musicRetryTimersRef.current = [];
-  }, []);
-
-  useEffect(() => clearMusicRetries, [clearMusicRetries]);
-
-  const handleStartMusic = useCallback(() => {
-    userPausedRef.current = false;
-    setMusicOn(true);
-    clearMusicRetries();
-
-    const nudgePlayer = () => {
-      if (userPausedRef.current) return;
-      sendPlayerCommand('unMute');
-      sendPlayerCommand('playVideo');
-    };
-
-    nudgePlayer();
-    musicRetryTimersRef.current = [
-      setTimeout(nudgePlayer, 450),
-      setTimeout(nudgePlayer, 1100),
-      setTimeout(nudgePlayer, 2100)
-    ];
-  }, [clearMusicRetries]);
-
   const handleOpenInvitation = useCallback(() => {
     if (invitationOpenedRef.current) return;
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo(0, 0);
     activePageRef.current = 0;
     setActivePage(0);
     isInitialLoadRef.current = true;
@@ -566,31 +543,36 @@ function App() {
     setInvitationOpened(true);
   }, []);
 
-  const toggleMusic = () =>
-    setMusicOn(value => {
-      const next = !value;
-      userPausedRef.current = !next;
-      if (!next) {
-        clearMusicRetries();
-      }
-      return next;
-    });
+  const goCover = useCallback(() => scrollToSection(0), [scrollToSection]);
+  const goBlessings = useCallback(() => scrollToSection(1), [scrollToSection]);
+  const goHaldi = useCallback(() => scrollToSection(2), [scrollToSection]);
+  const goSangeet = useCallback(() => scrollToSection(3), [scrollToSection]);
+  const goVarmala = useCallback(() => scrollToSection(4), [scrollToSection]);
+  const goPhere = useCallback(() => scrollToSection(5), [scrollToSection]);
+  const goClosing = useCallback(() => scrollToSection(6), [scrollToSection]);
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="app-shell">
+      <main className={`app-shell ${invitationOpened ? '' : 'is-locked'}`}>
         <AnimatePresence>
           {!invitationOpened && (
             <EnvelopeOpening
               key="envelope-gate"
-              onStartMusic={handleStartMusic}
+              onStartMusic={music.startMusic}
               onComplete={handleOpenInvitation}
             />
           )}
         </AnimatePresence>
 
+        {/* Kept persistently mounted once initialized so music toggle pauses/resumes instantly */}
+        <div
+          ref={music.hostRef}
+          className="music-player-host"
+          aria-hidden="true"
+        />
+
         <div className="mud-wall-pattern" aria-hidden="true" />
-        <FloatingPetals />
+        <FloatingPetals active={invitationOpened} />
 
         <motion.div
           className="ambient ambient-one"
@@ -607,30 +589,12 @@ function App() {
           <MandanaWatermark />
         </motion.div>
 
-        {musicOn && (
-          <iframe
-            ref={playerRef}
-            className="music-player"
-            title="Wedding music"
-            src={`https://www.youtube-nocookie.com/embed/${musicVideoId}?autoplay=1&loop=1&playlist=${musicVideoId}&start=${musicStartSeconds}&playsinline=1&enablejsapi=1`}
-            allow="autoplay; encrypted-media"
-            referrerPolicy="strict-origin-when-cross-origin"
-            onLoad={() => {
-              playerLoadedRef.current = true;
-              if (!userPausedRef.current) {
-                sendPlayerCommand('unMute');
-                sendPlayerCommand('playVideo');
-              }
-            }}
-          />
-        )}
-
         <div className="topbar-wrap">
           <header className="topbar">
             <button
               type="button"
               className="mini-brand"
-              onClick={() => scrollToSection(0)}
+              onClick={goCover}
               aria-label="Scroll to top"
             >
               N <span>&amp;</span> D
@@ -639,15 +603,7 @@ function App() {
               {String(activePage + 1).padStart(2, '0')} <i>/</i>{' '}
               {String(totalPages).padStart(2, '0')}
             </div>
-            <button
-              type="button"
-              className="music-button"
-              onClick={toggleMusic}
-              aria-label="Toggle music"
-            >
-              {musicOn ? <Music2 size={17} /> : <VolumeX size={17} />}
-              <span>{musicOn ? 'Music on' : 'Music off'}</span>
-            </button>
+            <MusicButton status={music.status} onToggle={music.toggleMusic} />
           </header>
           <div className="progress" aria-hidden="true">
             <motion.span style={{ scaleX: smoothProgress }} />
@@ -698,7 +654,7 @@ function App() {
                 <button
                   type="button"
                   className="open-invite"
-                  onClick={() => scrollToSection(1)}
+                  onClick={goBlessings}
                 >
                   <span>Open Invitation</span>
                   <span className="arrow">↓</span>
@@ -706,21 +662,15 @@ function App() {
                 <p className="tap-note">
                   A celebration of love, traditions &amp; togetherness
                 </p>
-                <motion.button
+                <button
                   type="button"
-                  className="scroll-cue"
-                  onClick={() => scrollToSection(1)}
+                  className="scroll-cue cue-bounce"
+                  onClick={goBlessings}
                   aria-label="Scroll down to view invitation"
-                  animate={{ y: [0, 6, 0] }}
-                  transition={{
-                    duration: 2.1,
-                    repeat: Infinity,
-                    ease: 'easeInOut'
-                  }}
                 >
                   <span>Scroll down</span>
                   <ChevronDown size={18} />
-                </motion.button>
+                </button>
               </div>
               <Floral className="bottom-floral" />
             </section>
@@ -760,7 +710,7 @@ function App() {
               <ScrollCue
                 label="Next · Haldi & Mehndi"
                 targetLabel="Haldi & Mehndi"
-                onClick={() => scrollToSection(2)}
+                onClick={goHaldi}
               />
               <Floral className="bottom-floral" />
             </section>
@@ -779,7 +729,7 @@ function App() {
               href={events.haldi}
               emblemType="haldi"
               nextLabel="Sangeet"
-              onNext={() => scrollToSection(3)}
+              onNext={goSangeet}
             />
           </ScrollSection>
 
@@ -795,7 +745,7 @@ function App() {
               href={events.sangeet}
               emblemType="sangeet"
               nextLabel="Varmala"
-              onNext={() => scrollToSection(4)}
+              onNext={goVarmala}
             />
           </ScrollSection>
 
@@ -811,7 +761,7 @@ function App() {
               href={events.wedding}
               emblemType="varmala"
               nextLabel="Phere"
-              onNext={() => scrollToSection(5)}
+              onNext={goPhere}
             />
           </ScrollSection>
 
@@ -827,7 +777,7 @@ function App() {
               href={events.wedding}
               emblemType="phere"
               nextLabel="RSVP & Blessings"
-              onNext={() => scrollToSection(6)}
+              onNext={goClosing}
             />
           </ScrollSection>
 
@@ -869,7 +819,7 @@ function App() {
               <motion.button
                 type="button"
                 className="replay"
-                onClick={() => scrollToSection(0)}
+                onClick={goCover}
                 variants={revealItem}
               >
                 ↑ &nbsp; Back to top
