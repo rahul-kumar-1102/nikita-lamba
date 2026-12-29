@@ -831,7 +831,9 @@ function App() {
 
         <footer className="scroll-footer">
           <p className="scroll-hint">
-            <Heart size={12} /> With blessings · Nikita &amp; Deependra
+            <Heart size={12} /> With blessings ·{' '}
+            <span className="couple-name">Nikita</span> &amp;{' '}
+            <span className="couple-name">Deependra</span>
           </p>
         </footer>
       </main>
