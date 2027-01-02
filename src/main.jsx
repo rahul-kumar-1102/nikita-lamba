@@ -122,7 +122,7 @@ const Ornament = memo(function Ornament({ children }) {
 
 const MapLink = memo(function MapLink({ href, children = 'View venue on map' }) {
   return (
-    <a className="map-link" href={href} target="_blank" rel="noreferrer">
+    <a className="map-link" href={href} target="_blank" rel="noopener noreferrer">
       <MapPin size={15} />
       {children}
     </a>
